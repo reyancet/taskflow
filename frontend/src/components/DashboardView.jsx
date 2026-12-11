@@ -1,11 +1,60 @@
 import {
   formatDate,
   formatPriority,
-  formatStatus,
   getProjectStatus,
   isTaskOverdue,
   STATUS_OPTIONS,
 } from '../utils/formatters.js';
+
+function StatIcon({ type }) {
+  const common = {
+    width: 20,
+    height: 20,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': 'true',
+  };
+
+  switch (type) {
+    case 'projects':
+      return (
+        <svg {...common}>
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+        </svg>
+      );
+    case 'tasks':
+      return (
+        <svg {...common}>
+          <line x1="8" y1="6" x2="21" y2="6" />
+          <line x1="8" y1="12" x2="21" y2="12" />
+          <line x1="8" y1="18" x2="21" y2="18" />
+          <line x1="3" y1="6" x2="3.01" y2="6" />
+          <line x1="3" y1="12" x2="3.01" y2="12" />
+          <line x1="3" y1="18" x2="3.01" y2="18" />
+        </svg>
+      );
+    case 'progress':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+      );
+    case 'completed':
+      return (
+        <svg {...common}>
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
 
 export default function DashboardView({
   user,
@@ -61,10 +110,10 @@ export default function DashboardView({
     .slice(0, 5);
 
   const summaryCards = [
-    { label: 'Total Projects', value: counts.projects, tone: 'navy' },
-    { label: 'Total Tasks', value: counts.total, tone: 'slate' },
-    { label: 'In Progress', value: counts.inProgress, tone: 'blue' },
-    { label: 'Completed Tasks', value: counts.completed, tone: 'green' },
+    { label: 'Total Projects', value: counts.projects, tone: 'navy', icon: 'projects' },
+    { label: 'Total Tasks', value: counts.total, tone: 'slate', icon: 'tasks' },
+    { label: 'In Progress', value: counts.inProgress, tone: 'blue', icon: 'progress' },
+    { label: 'Completed Tasks', value: counts.completed, tone: 'green', icon: 'completed' },
   ];
 
   const statusRows = [
@@ -74,15 +123,19 @@ export default function DashboardView({
     { label: 'Overdue', count: counts.overdue, colorClass: 'bar-red' },
   ];
 
+  const completionPct =
+    counts.total > 0 ? Math.round((counts.completed / counts.total) * 100) : 0;
+
   return (
     <div className="stack-lg">
       {error && <div className="alert alert-error">{error}</div>}
 
       <section className="welcome-banner">
-        <div>
+        <div className="welcome-copy">
+          <span className="welcome-eyebrow">Workspace Overview</span>
           <h2>Welcome back, {user?.name || 'User'}</h2>
           <p className="muted">
-            Here is an overview of your projects, upcoming deadlines, and task progress.
+            Track project milestones, upcoming deadlines, and team task progress in one place.
           </p>
         </div>
         <div className="action-row">
@@ -98,14 +151,18 @@ export default function DashboardView({
       <section className="summary-grid-4" aria-label="Workspace summary cards">
         {summaryCards.map((card) => (
           <div key={card.label} className={`stat-card tone-${card.tone}`}>
-            <span className="stat-label">{card.label}</span>
+            <div className="stat-card-head">
+              <span className="stat-label">{card.label}</span>
+              <span className={`stat-icon tone-${card.tone}`}>
+                <StatIcon type={card.icon} />
+              </span>
+            </div>
             <strong className="stat-value">{card.value}</strong>
           </div>
         ))}
       </section>
 
       <div className="dashboard-two-col">
-        {/* Recent Projects */}
         <section className="panel">
           <div className="panel-header">
             <div>
@@ -146,6 +203,8 @@ export default function DashboardView({
                 const status = getProjectStatus(project);
                 const total = project.taskStats?.total || 0;
                 const completed = project.taskStats?.completed || 0;
+                const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
                 return (
                   <div key={project.id} className="simple-list-row">
                     <div className="simple-list-main">
@@ -158,7 +217,7 @@ export default function DashboardView({
                       </button>
                       <div className="meta-line">
                         <span>
-                          {completed}/{total} tasks completed
+                          {completed}/{total} tasks ({pct}%)
                         </span>
                         <span>•</span>
                         <span>Due: {formatDate(project.dueDate)}</span>
@@ -174,12 +233,15 @@ export default function DashboardView({
           )}
         </section>
 
-        {/* Task Status Overview */}
         <section className="panel">
           <div className="panel-header">
             <div>
               <h3>Task Status Overview</h3>
-              <p className="muted">Distribution across {counts.total} total tasks</p>
+              <p className="muted">
+                {counts.total > 0
+                  ? `${completionPct}% completed across ${counts.total} tasks`
+                  : 'Task status breakdown'}
+              </p>
             </div>
           </div>
 
@@ -188,34 +250,62 @@ export default function DashboardView({
               <p className="muted">Add tasks to see status distribution.</p>
             </div>
           ) : (
-            <div className="chart-list">
-              {statusRows.map((row) => {
-                const pct =
-                  counts.total > 0 ? Math.round((row.count / counts.total) * 100) : 0;
-                return (
-                  <div key={row.label} className="chart-row">
-                    <div className="chart-row-head">
-                      <span>{row.label}</span>
-                      <span className="chart-count">
-                        {row.count} ({pct}%)
-                      </span>
+            <div className="stack-md">
+              <div className="stacked-bar" aria-label="Task status summary bar">
+                {counts.completed > 0 && (
+                  <div
+                    className="stacked-segment bar-green"
+                    style={{ width: `${(counts.completed / counts.total) * 100}%` }}
+                    title={`Completed: ${counts.completed}`}
+                  />
+                )}
+                {counts.inProgress > 0 && (
+                  <div
+                    className="stacked-segment bar-blue"
+                    style={{ width: `${(counts.inProgress / counts.total) * 100}%` }}
+                    title={`In Progress: ${counts.inProgress}`}
+                  />
+                )}
+                {counts.todo > 0 && (
+                  <div
+                    className="stacked-segment bar-grey"
+                    style={{ width: `${(counts.todo / counts.total) * 100}%` }}
+                    title={`To Do: ${counts.todo}`}
+                  />
+                )}
+              </div>
+
+              <div className="chart-list">
+                {statusRows.map((row) => {
+                  const pct =
+                    counts.total > 0 ? Math.round((row.count / counts.total) * 100) : 0;
+                  return (
+                    <div key={row.label} className="chart-row">
+                      <div className="chart-row-head">
+                        <span className="chart-label-with-dot">
+                          <span className={`status-dot ${row.colorClass}`} />
+                          {row.label}
+                        </span>
+                        <span className="chart-count">
+                          {row.count} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="chart-track">
+                        <div
+                          className={`chart-fill ${row.colorClass}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
                     </div>
-                    <div className="chart-track">
-                      <div
-                        className={`chart-fill ${row.colorClass}`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           )}
         </section>
       </div>
 
       <div className="dashboard-two-col">
-        {/* Upcoming Deadlines */}
         <section className="panel">
           <div className="panel-header">
             <div>
@@ -269,7 +359,6 @@ export default function DashboardView({
           )}
         </section>
 
-        {/* Recently Updated Tasks */}
         <section className="panel">
           <div className="panel-header">
             <div>

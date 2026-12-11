@@ -13,6 +13,7 @@ export default function ProfileView({ user, summary, onLogout }) {
       </div>
 
       <section className="panel profile-card">
+        <div className="profile-banner" aria-hidden="true" />
         <div className="profile-header">
           <div className="profile-avatar" aria-hidden="true">
             {(user?.name || 'U').charAt(0).toUpperCase()}

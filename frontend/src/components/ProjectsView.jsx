@@ -71,6 +71,7 @@ export default function ProjectsView({
           {projects.map((project) => {
             const total = project.taskStats?.total || 0;
             const completed = project.taskStats?.completed || 0;
+            const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
             const status = getProjectStatus(project);
             const deadlineOverdue =
               status.key !== 'completed' && isDateOverdue(project.dueDate);
@@ -93,6 +94,16 @@ export default function ProjectsView({
                 <p className="project-desc">
                   {project.description || 'No description provided.'}
                 </p>
+
+                <div className="project-progress">
+                  <div className="chart-row-head">
+                    <span className="muted">Completion</span>
+                    <span className="chart-count">{pct}%</span>
+                  </div>
+                  <div className="progress-track">
+                    <div className="progress-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
 
                 <dl className="project-meta-grid">
                   <div>

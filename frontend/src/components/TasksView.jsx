@@ -206,9 +206,21 @@ export default function TasksView({
                           {task.projectName || 'Project'}
                         </span>
                       </td>
-                      <td>{task.assigneeName || 'Unassigned'}</td>
+                      <td>
+                        {task.assigneeName ? (
+                          <span className="assignee-chip">
+                            <span className="assignee-dot" aria-hidden="true">
+                              {task.assigneeName.charAt(0).toUpperCase()}
+                            </span>
+                            <span>{task.assigneeName}</span>
+                          </span>
+                        ) : (
+                          <span className="muted">Unassigned</span>
+                        )}
+                      </td>
                       <td>
                         <span className={`badge priority-${task.priority}`}>
+                          <span className="priority-dot" aria-hidden="true" />
                           {formatPriority(task.priority)}
                         </span>
                       </td>
