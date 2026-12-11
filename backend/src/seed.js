@@ -15,19 +15,26 @@ function offsetDate(daysOffset) {
 async function seed() {
   await connectDB(process.env.MONGODB_URI);
 
-  const demoEmail = 'aarav.sharma@taskflow.in';
-  let user = await User.findOne({ email: demoEmail });
+  const targetEmail = (process.argv[2] || process.env.SEED_EMAIL || 'aarav.sharma@taskflow.in')
+    .trim()
+    .toLowerCase();
+  let user = await User.findOne({ email: targetEmail });
 
   if (!user) {
+    if (targetEmail !== 'aarav.sharma@taskflow.in') {
+      throw new Error(
+        `No user found with email "${targetEmail}". Register first, then re-run seed.`
+      );
+    }
     const passwordHash = await bcrypt.hash('Demo@1234', 10);
     user = await User.create({
       name: 'Aarav Sharma',
-      email: demoEmail,
+      email: targetEmail,
       passwordHash,
     });
-    console.log(`Created demo user: ${demoEmail} (password: Demo@1234)`);
+    console.log(`Created demo user: ${targetEmail} (password: Demo@1234)`);
   } else {
-    console.log(`Using existing demo user: ${demoEmail}`);
+    console.log(`Using existing user: ${targetEmail}`);
   }
 
   const existingProjects = await Project.countDocuments({ owner: user._id });
