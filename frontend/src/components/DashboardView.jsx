@@ -13,6 +13,7 @@ export default function DashboardView({
   projects,
   allTasks,
   loading,
+  seedingSample,
   error,
   onRetry,
   onStatusChange,
@@ -21,6 +22,7 @@ export default function DashboardView({
   onNavigateTab,
   onNewProject,
   onNewTask,
+  onLoadSampleData,
 }) {
   if (loading && !summary) {
     return (
@@ -122,9 +124,21 @@ export default function DashboardView({
           {recentProjects.length === 0 ? (
             <div className="empty-state compact">
               <p className="muted">No projects created yet.</p>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={onNewProject}>
-                + New Project
-              </button>
+              <div className="action-row">
+                <button type="button" className="btn btn-secondary btn-sm" onClick={onNewProject}>
+                  + New Project
+                </button>
+                {onLoadSampleData && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={onLoadSampleData}
+                    disabled={seedingSample}
+                  >
+                    {seedingSample ? 'Adding Sample Data...' : 'Load Sample Indian Data'}
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="simple-list">

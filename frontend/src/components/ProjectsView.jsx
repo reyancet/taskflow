@@ -3,12 +3,14 @@ import { formatDate, getProjectStatus, isDateOverdue } from '../utils/formatters
 export default function ProjectsView({
   projects,
   loading,
+  seedingSample,
   error,
   onRetry,
   onNewProject,
   onViewProject,
   onEditProject,
   onDeleteProject,
+  onLoadSampleData,
 }) {
   if (loading && projects.length === 0) {
     return (
@@ -46,11 +48,23 @@ export default function ProjectsView({
         <div className="panel empty-state">
           <h3>No projects created yet</h3>
           <p className="muted">
-            Create your first project to start organizing tasks and deadlines.
+            Create your first project or load sample Indian projects and tasks.
           </p>
-          <button type="button" className="btn btn-primary" onClick={onNewProject}>
-            + Create First Project
-          </button>
+          <div className="action-row">
+            <button type="button" className="btn btn-primary" onClick={onNewProject}>
+              + Create First Project
+            </button>
+            {onLoadSampleData && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={onLoadSampleData}
+                disabled={seedingSample}
+              >
+                {seedingSample ? 'Adding Sample Data...' : 'Load Sample Indian Data'}
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="projects-grid">

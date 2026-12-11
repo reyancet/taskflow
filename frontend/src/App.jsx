@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { dashboardApi, projectsApi, tasksApi } from './api/client.js';
 import { useAuth } from './context/AuthContext.jsx';
 import { matchesDueDateFilter } from './utils/formatters.js';
+import { seedIndianSampleData } from './utils/sampleData.js';
 import AuthPage from './components/AuthPage.jsx';
 import Layout from './components/Layout.jsx';
 import DashboardView from './components/DashboardView.jsx';
@@ -50,6 +51,7 @@ export default function App() {
   const [viewingTask, setViewingTask] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
   const [bannerError, setBannerError] = useState('');
+  const [seedingSample, setSeedingSample] = useState(false);
 
   const fetchSummary = useCallback(async () => {
     setSummaryLoading(true);
@@ -160,6 +162,19 @@ export default function App() {
       fetchAllTasks(),
       fetchTasks(filters),
     ]);
+  }
+
+  async function handleLoadSampleData() {
+    setBannerError('');
+    setSeedingSample(true);
+    try {
+      await seedIndianSampleData();
+      await refreshAll();
+    } catch (err) {
+      setBannerError(err.message || 'Failed to load sample projects and tasks.');
+    } finally {
+      setSeedingSample(false);
+    }
   }
 
   function handleSelectTab(tabId) {
@@ -320,6 +335,7 @@ export default function App() {
           projects={projects}
           allTasks={allTasks}
           loading={summaryLoading}
+          seedingSample={seedingSample}
           error={summaryError}
           onRetry={fetchSummary}
           onStatusChange={handleStatusChange}
@@ -330,6 +346,7 @@ export default function App() {
           onNewTask={() =>
             setTaskModal({ open: true, task: null, defaultProjectId: '' })
           }
+          onLoadSampleData={handleLoadSampleData}
         />
       )}
 
@@ -337,12 +354,14 @@ export default function App() {
         <ProjectsView
           projects={projects}
           loading={projectsLoading}
+          seedingSample={seedingSample}
           error={projectsError}
           onRetry={fetchProjects}
           onNewProject={() => setProjectModal({ open: true, project: null })}
           onViewProject={handleOpenProject}
           onEditProject={(project) => setProjectModal({ open: true, project })}
           onDeleteProject={requestDeleteProject}
+          onLoadSampleData={handleLoadSampleData}
         />
       )}
 

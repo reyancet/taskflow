@@ -7,6 +7,7 @@ export default function AuthPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [includeSampleData, setIncludeSampleData] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -37,7 +38,12 @@ export default function AuthPage() {
       if (mode === 'login') {
         await login({ email: email.trim(), password });
       } else {
-        await register({ name: name.trim(), email: email.trim(), password });
+        await register({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          includeSampleData,
+        });
       }
     } catch (err) {
       setError(err.message || 'Authentication failed.');
@@ -141,6 +147,17 @@ export default function AuthPage() {
               }
             />
           </div>
+
+          {mode === 'register' && (
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={includeSampleData}
+                onChange={(e) => setIncludeSampleData(e.target.checked)}
+              />
+              <span>Auto-add sample Indian projects &amp; tasks</span>
+            </label>
+          )}
 
           <button
             type="submit"

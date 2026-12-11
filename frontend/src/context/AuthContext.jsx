@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react';
 import { authApi, TOKEN_STORAGE_KEY } from '../api/client.js';
+import { seedIndianSampleData } from '../utils/sampleData.js';
 
 const AuthContext = createContext(null);
 
@@ -70,13 +71,23 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
-  const register = useCallback(async (payload) => {
-    const data = await authApi.register(payload);
-    localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
-    setToken(data.token);
-    setUser(data.user);
-    return data.user;
-  }, []);
+  const register = useCallback(
+    async ({ includeSampleData = true, ...payload }) => {
+      const data = await authApi.register(payload);
+      localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
+      if (includeSampleData) {
+        try {
+          await seedIndianSampleData();
+        } catch {
+          // Account creation succeeded; user can retry loading sample data from Dashboard
+        }
+      }
+      setToken(data.token);
+      setUser(data.user);
+      return data.user;
+    },
+    []
+  );
 
   return (
     <AuthContext.Provider
